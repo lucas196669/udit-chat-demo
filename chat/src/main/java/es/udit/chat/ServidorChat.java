@@ -16,8 +16,9 @@ public class ServidorChat {
     public static void main(String[] args) throws IOException {
         int puerto = args.length > 0 ? Integer.parseInt(args[0]) : PUERTO;
 
-        // Una sola instancia compartida por TODOS los hilos
+        // Una sola instancia de cada, compartida por TODOS los hilos
         GestorConversaciones gestor = new GestorConversaciones();
+        RepositorioMensajes repositorio = Config.crearRepositorio();
 
         try (ServerSocket servidor = new ServerSocket(puerto)) {
             System.out.println("ServidorChat escuchando en el puerto " + puerto);
@@ -25,7 +26,7 @@ public class ServidorChat {
             while (true) {
                 Socket cliente = servidor.accept(); // bloqueante: espera a que alguien se conecte
                 contador++;
-                Thread hilo = new Thread(new ManejadorConexion(cliente, gestor), "cliente-" + contador);
+                Thread hilo = new Thread(new ManejadorConexion(cliente, gestor, repositorio), "cliente-" + contador);
                 hilo.start(); // el hilo principal vuelve enseguida a accept()
             }
         }

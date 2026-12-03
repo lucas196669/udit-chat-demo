@@ -16,15 +16,20 @@ import es.udit.chat.Protocolo.Peticion;
  */
 public class SesionCliente {
 
+    /** Cuantos mensajes antiguos se mandan al entrar en una conversacion. */
+    public static final int TAMANO_HISTORIAL = 50;
+
     private final CanalCliente canal;
     private final GestorConversaciones gestor;
+    private final RepositorioMensajes repositorio;
 
     private volatile String usuario;
     private volatile String conversacion;
 
-    public SesionCliente(CanalCliente canal, GestorConversaciones gestor) {
+    public SesionCliente(CanalCliente canal, GestorConversaciones gestor, RepositorioMensajes repositorio) {
         this.canal = canal;
         this.gestor = gestor;
+        this.repositorio = repositorio;
     }
 
     /** Procesa una linea recibida. Nunca lanza excepcion: los fallos se responden con ERROR. */
@@ -50,6 +55,8 @@ public class SesionCliente {
         }
         usuario = p.usuario();
         conversacion = p.conversacion();
+        // Primero el historial y despues entrar: asi no se cuela un mensaje nuevo antes que los viejos
+        canal.enviar(Protocolo.historial(conversacion, repositorio.ultimos(conversacion, TAMANO_HISTORIAL)));
         gestor.unir(conversacion, canal);
     }
 
@@ -58,7 +65,8 @@ public class SesionCliente {
             throw new ErrorProtocolo("NO_PARTICIPANTE", "Envia UNIRSE antes de escribir en " + p.conversacion());
         }
         Mensaje m = new Mensaje(p.conversacion(), usuario, p.texto(), System.currentTimeMillis());
-        gestor.difundir(m.conversacion(), Protocolo.mensaje(m));
+        repositorio.guardar(m); // se guarda en MongoDB (o en memoria)...
+        gestor.difundir(m.conversacion(), Protocolo.mensaje(m)); // ...y se reparte a los conectados
     }
 
     /** Se llama cuando el cliente se va: lo saca de su conversacion. */

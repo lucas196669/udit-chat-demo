@@ -22,12 +22,13 @@ public final class ManejadorConexion implements Runnable, CanalCliente {
     private final PrintWriter salida;
     private final SesionCliente sesion;
 
-    public ManejadorConexion(Socket socket, GestorConversaciones gestor) throws IOException {
+    public ManejadorConexion(Socket socket, GestorConversaciones gestor, RepositorioMensajes repositorio)
+            throws IOException {
         this.socket = socket;
         // true = autoFlush: cada println sale por la red en el momento
         this.salida = new PrintWriter(
                 new OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8), true);
-        this.sesion = new SesionCliente(this, gestor);
+        this.sesion = new SesionCliente(this, gestor, repositorio);
     }
 
     @Override

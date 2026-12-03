@@ -1,9 +1,11 @@
 package es.udit.chat;
 
+import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import java.util.List;
 
 /**
  * El "idioma" que hablan cliente y servidor. Cada mensaje es UNA linea de JSON.
@@ -14,6 +16,7 @@ import com.google.gson.JsonParser;
  *
  * Servidor -> cliente:
  *   {"tipo":"MENSAJE","conversacion":"general","usuario":"ana","texto":"hola","fecha":1733250000000}
+ *   {"tipo":"HISTORIAL","conversacion":"general","mensajes":[ ...mensajes anteriores... ]}
  *   {"tipo":"ERROR","codigo":"NO_PARTICIPANTE","detalle":"..."}
  *
  * Todo es estatico y sin estado compartido que cambie: se puede usar desde
@@ -138,6 +141,19 @@ public final class Protocolo {
         o.addProperty("texto", m.texto());
         o.addProperty("fecha", m.fecha());
         return o;
+    }
+
+    /** {"tipo":"HISTORIAL","conversacion":"general","mensajes":[{...MENSAJE...}, ...]} */
+    public static String historial(String conversacion, List<Mensaje> mensajes) {
+        JsonArray lista = new JsonArray();
+        for (Mensaje m : mensajes) {
+            lista.add(aJson(m));
+        }
+        JsonObject o = new JsonObject();
+        o.addProperty("tipo", "HISTORIAL");
+        o.addProperty("conversacion", conversacion);
+        o.add("mensajes", lista);
+        return o.toString();
     }
 
     public static String error(String codigo, String detalle) {

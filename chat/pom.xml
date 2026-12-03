@@ -28,6 +28,12 @@
             <artifactId>Java-WebSocket</artifactId>
             <version>1.5.7</version>
         </dependency>
+        <!-- MongoDB -->
+        <dependency>
+            <groupId>org.mongodb</groupId>
+            <artifactId>mongodb-driver-sync</artifactId>
+            <version>5.1.4</version>
+        </dependency>
         <!-- Java-WebSocket escribe logs con SLF4J: esto los silencia -->
         <dependency>
             <groupId>org.slf4j</groupId>

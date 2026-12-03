@@ -15,15 +15,17 @@ import org.java_websocket.server.WebSocketServer;
  * Java-WebSocket tiene sus propios hilos y nos avisa con onOpen/onMessage/onClose.
  * Toda la logica del chat sigue en SesionCliente y GestorConversaciones, igual que en TCP.
  */
-public class ServidorWebSocket extends WebSocketServer {
+public final class ServidorWebSocket extends WebSocketServer {
 
     public static final int PUERTO = 8080;
 
     private final GestorConversaciones gestor;
+    private final RepositorioMensajes repositorio;
 
-    public ServidorWebSocket(int puerto, GestorConversaciones gestor) {
+    public ServidorWebSocket(int puerto, GestorConversaciones gestor, RepositorioMensajes repositorio) {
         super(new InetSocketAddress(puerto));
         this.gestor = gestor;
+        this.repositorio = repositorio;
         setReuseAddr(true); // poder reiniciar el servidor sin esperar a que el SO libere el puerto
     }
 
@@ -45,7 +47,7 @@ public class ServidorWebSocket extends WebSocketServer {
 
     @Override
     public void onOpen(WebSocket conexion, ClientHandshake handshake) {
-        SesionCliente sesion = new SesionCliente(new CanalWebSocket(conexion), gestor);
+        SesionCliente sesion = new SesionCliente(new CanalWebSocket(conexion), gestor, repositorio);
         conexion.setAttachment(sesion); // guardamos la sesion "pegada" a su conexion
         System.out.println("Conectado (WS): " + conexion.getRemoteSocketAddress());
     }
@@ -78,6 +80,6 @@ public class ServidorWebSocket extends WebSocketServer {
     public static void main(String[] args) {
         String puertoEnv = System.getenv("PORT"); // Render y otras nubes nos dicen el puerto asi
         int puerto = puertoEnv != null ? Integer.parseInt(puertoEnv) : PUERTO;
-        new ServidorWebSocket(puerto, new GestorConversaciones()).start();
+        new ServidorWebSocket(puerto, new GestorConversaciones(), Config.crearRepositorio()).start();
     }
 }
