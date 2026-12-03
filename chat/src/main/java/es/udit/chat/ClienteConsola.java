@@ -65,7 +65,8 @@ public class ClienteConsola {
             unirse.addProperty("usuario", usuario);
             unirse.addProperty("conversacion", conversacion);
             salida.println(unirse);
-            System.out.println("Conectado como " + usuario + " en '" + conversacion + "'. Escribe /salir para terminar.");
+            System.out.println("Conectado como " + usuario + " en '" + conversacion + "'.");
+            System.out.println("Escribe y pulsa Enter. Privado: /p <usuario> <texto>. Salir: /salir");
 
             String linea;
             while ((linea = teclado.readLine()) != null) {
@@ -75,16 +76,28 @@ public class ClienteConsola {
                 if (linea.isBlank()) {
                     continue;
                 }
-                JsonObject enviar = new JsonObject();
-                enviar.addProperty("tipo", "ENVIAR");
-                enviar.addProperty("conversacion", conversacion);
-                enviar.addProperty("texto", linea);
-                salida.println(enviar);
+                salida.println(peticion(linea, conversacion));
             }
             // Cerrar el socket primero: asi el hilo lector sale de readLine() con una excepcion.
             // Si no, cerrar 'entrada' esperaria para siempre a que el lector suelte el BufferedReader.
             socket.close();
         }
+    }
+
+    /** Convierte lo que teclea el usuario en la peticion JSON. "/p luis hola" es un privado. */
+    static JsonObject peticion(String linea, String conversacion) {
+        JsonObject o = new JsonObject();
+        String[] partes = linea.split(" ", 3);
+        if (partes.length == 3 && partes[0].equals("/p")) {
+            o.addProperty("tipo", "PRIVADO");
+            o.addProperty("para", partes[1]);
+            o.addProperty("texto", partes[2]);
+        } else {
+            o.addProperty("tipo", "ENVIAR");
+            o.addProperty("conversacion", conversacion);
+            o.addProperty("texto", linea);
+        }
+        return o;
     }
 
     /** Convierte el JSON del servidor en algo legible. */
@@ -96,11 +109,19 @@ public class ClienteConsola {
                 case "MENSAJE":
                     return lineaMensaje(o);
                 case "HISTORIAL": {
+                    if (o.getAsJsonArray("mensajes").isEmpty()) {
+                        return "(no hay mensajes anteriores)";
+                    }
                     StringBuilder sb = new StringBuilder("--- historial ---");
                     for (JsonElement e : o.getAsJsonArray("mensajes")) {
                         sb.append(System.lineSeparator()).append(lineaMensaje(e.getAsJsonObject()));
                     }
                     return sb.append(System.lineSeparator()).append("-----------------").toString();
+                }
+                case "PRIVADO": {
+                    String hora = HORA.format(Instant.ofEpochMilli(o.get("fecha").getAsLong()));
+                    return "[" + hora + "] (privado) " + o.get("de").getAsString() + " -> "
+                            + o.get("para").getAsString() + ": " + o.get("texto").getAsString();
                 }
                 case "ERROR":
                     return "!! " + o.get("codigo").getAsString() + ": " + o.get("detalle").getAsString();

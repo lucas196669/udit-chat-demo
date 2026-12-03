@@ -24,6 +24,9 @@ public class GestorConversaciones {
 
     private final Map<String, Set<CanalCliente>> conversaciones = new ConcurrentHashMap<>();
 
+    /** Reto chats privados: nombre de usuario -> su canal, para poder escribirle directamente. */
+    private final Map<String, CanalCliente> usuarios = new ConcurrentHashMap<>();
+
     /** Mete al cliente en la conversacion (la crea si no existe). */
     public void unir(String conversacion, CanalCliente canal) {
         conversaciones.compute(conversacion, (clave, participantes) -> {
@@ -52,6 +55,32 @@ public class GestorConversaciones {
     public Set<CanalCliente> participantes(String conversacion) {
         Set<CanalCliente> participantes = conversaciones.get(conversacion);
         return participantes == null ? Set.of() : Set.copyOf(participantes);
+    }
+
+    // ------------------------------------------------------------------
+    // Reto: chats privados
+    // ------------------------------------------------------------------
+
+    /**
+     * Reserva el nombre para este canal. Devuelve false si ya lo usa OTRO cliente.
+     *
+     * putIfAbsent es atomico: si dos clientes piden "ana" a la vez, solo uno lo
+     * consigue. Hacerlo con "if (!containsKey) put" tendria una condicion de carrera:
+     * los dos verian que no existe y los dos lo meterian.
+     */
+    public boolean registrarUsuario(String nombre, CanalCliente canal) {
+        CanalCliente anterior = usuarios.putIfAbsent(nombre, canal);
+        return anterior == null || anterior == canal;
+    }
+
+    /** Libera el nombre, pero solo si sigue siendo de este canal. */
+    public void quitarUsuario(String nombre, CanalCliente canal) {
+        usuarios.remove(nombre, canal);
+    }
+
+    /** El canal del usuario conectado con ese nombre, o null si no esta. */
+    public CanalCliente buscarUsuario(String nombre) {
+        return usuarios.get(nombre);
     }
 
     /** Envia el JSON a todos los que estan ahora mismo en la conversacion. */

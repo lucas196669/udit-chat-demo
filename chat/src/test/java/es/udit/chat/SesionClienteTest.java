@@ -78,6 +78,61 @@ class SesionClienteTest {
         assertEquals(2, repositorio.ultimos("general", 50).size());
     }
 
+    // ---------------- Reto: chats privados ----------------
+
+    private static String privado(String para, String texto) {
+        return "{\"tipo\":\"PRIVADO\",\"para\":\"" + para + "\",\"texto\":\"" + texto + "\"}";
+    }
+
+    @Test
+    void unPrivadoSoloLoVenElDestinatarioYQuienLoEnvia() {
+        CanalFalso canalAna = new CanalFalso();
+        CanalFalso canalLuis = new CanalFalso();
+        CanalFalso canalEva = new CanalFalso();
+        SesionCliente ana = nuevaSesion(canalAna);
+        nuevaSesion(canalLuis).procesar(unirse("luis", "general"));
+        nuevaSesion(canalEva).procesar(unirse("eva", "general"));
+        ana.procesar(unirse("ana", "general"));
+        int evaAntes = canalEva.recibidos.size();
+
+        ana.procesar(privado("luis", "solo para ti"));
+
+        JsonObject recibido = json(canalLuis.ultimo());
+        assertEquals("PRIVADO", recibido.get("tipo").getAsString());
+        assertEquals("ana", recibido.get("de").getAsString());
+        assertEquals("solo para ti", recibido.get("texto").getAsString());
+        assertEquals("PRIVADO", json(canalAna.ultimo()).get("tipo").getAsString()); // copia para ana
+        assertEquals(evaAntes, canalEva.recibidos.size()); // eva no recibe nada
+        assertTrue(repositorio.ultimos("general", 50).isEmpty()); // no se guarda en el historial publico
+    }
+
+    @Test
+    void privadoAAlguienQueNoEstaDaError() {
+        CanalFalso canalAna = new CanalFalso();
+        SesionCliente ana = nuevaSesion(canalAna);
+        ana.procesar(unirse("ana", "general"));
+
+        ana.procesar(privado("fantasma", "hola?"));
+
+        assertEquals("USUARIO_NO_CONECTADO", json(canalAna.ultimo()).get("codigo").getAsString());
+    }
+
+    @Test
+    void dosClientesNoPuedenUsarElMismoNombre() {
+        CanalFalso canal1 = new CanalFalso();
+        CanalFalso canal2 = new CanalFalso();
+        SesionCliente primera = nuevaSesion(canal1);
+        primera.procesar(unirse("ana", "general"));
+
+        nuevaSesion(canal2).procesar(unirse("ana", "general"));
+        assertEquals("NOMBRE_EN_USO", json(canal2.ultimo()).get("codigo").getAsString());
+        assertFalse(gestor.estaEn("general", canal2));
+
+        primera.desconectar(); // al irse, el nombre queda libre
+        nuevaSesion(canal2).procesar(unirse("ana", "general"));
+        assertTrue(gestor.estaEn("general", canal2));
+    }
+
     @Test
     void unaLineaMalaDaErrorPeroLaSesionSigueFuncionando() {
         CanalFalso canal = new CanalFalso();

@@ -13,10 +13,12 @@ import java.util.List;
  * Cliente -> servidor:
  *   {"tipo":"UNIRSE","usuario":"ana","conversacion":"general"}
  *   {"tipo":"ENVIAR","conversacion":"general","texto":"hola"}
+ *   {"tipo":"PRIVADO","para":"luis","texto":"solo para ti"}          (reto: chat privado)
  *
  * Servidor -> cliente:
  *   {"tipo":"MENSAJE","conversacion":"general","usuario":"ana","texto":"hola","fecha":1733250000000}
  *   {"tipo":"HISTORIAL","conversacion":"general","mensajes":[ ...mensajes anteriores... ]}
+ *   {"tipo":"PRIVADO","de":"ana","para":"luis","texto":"solo para ti","fecha":...}
  *   {"tipo":"ERROR","codigo":"NO_PARTICIPANTE","detalle":"..."}
  *
  * Todo es estatico y sin estado compartido que cambie: se puede usar desde
@@ -28,11 +30,11 @@ public final class Protocolo {
     public static final int MAX_CONVERSACION = 30;
     public static final int MAX_TEXTO = 500;
 
-    /** Lo que un cliente puede pedir. */
-    public enum Tipo { UNIRSE, ENVIAR }
+    /** Lo que un cliente puede pedir. PRIVADO es el reto: hablar solo con otra persona. */
+    public enum Tipo { UNIRSE, ENVIAR, PRIVADO }
 
     /** Una peticion del cliente ya validada. Los campos que no usa su tipo quedan a null. */
-    public record Peticion(Tipo tipo, String usuario, String conversacion, String texto) { }
+    public record Peticion(Tipo tipo, String usuario, String conversacion, String texto, String para) { }
 
     /** Error de protocolo: el servidor lo convierte en {"tipo":"ERROR",...}. */
     public static final class ErrorProtocolo extends Exception {
@@ -74,11 +76,17 @@ public final class Protocolo {
             case UNIRSE -> new Peticion(tipo,
                     nombreUsuario(json, "usuario"),
                     obligatorio(json, "conversacion", MAX_CONVERSACION),
-                    null);
+                    null, null);
             case ENVIAR -> new Peticion(tipo,
                     null,
                     obligatorio(json, "conversacion", MAX_CONVERSACION),
-                    obligatorio(json, "texto", MAX_TEXTO));
+                    obligatorio(json, "texto", MAX_TEXTO),
+                    null);
+            case PRIVADO -> new Peticion(tipo,
+                    null,
+                    null,
+                    obligatorio(json, "texto", MAX_TEXTO),
+                    nombreUsuario(json, "para"));
         };
     }
 
@@ -153,6 +161,17 @@ public final class Protocolo {
         o.addProperty("tipo", "HISTORIAL");
         o.addProperty("conversacion", conversacion);
         o.add("mensajes", lista);
+        return o.toString();
+    }
+
+    /** {"tipo":"PRIVADO","de":"ana","para":"luis","texto":"...","fecha":...} */
+    public static String privado(String de, String para, String texto, long fecha) {
+        JsonObject o = new JsonObject();
+        o.addProperty("tipo", "PRIVADO");
+        o.addProperty("de", de);
+        o.addProperty("para", para);
+        o.addProperty("texto", texto);
+        o.addProperty("fecha", fecha);
         return o.toString();
     }
 

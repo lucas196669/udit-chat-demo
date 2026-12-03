@@ -64,6 +64,23 @@ class GestorConversacionesTest {
     }
 
     @Test
+    void unNombreSoloPuedeTenerloUnCliente() {
+        CanalFalso ana = new CanalFalso();
+        CanalFalso impostor = new CanalFalso();
+
+        assertTrue(gestor.registrarUsuario("ana", ana));
+        assertTrue(gestor.registrarUsuario("ana", ana)); // el mismo canal puede repetir
+        assertFalse(gestor.registrarUsuario("ana", impostor));
+
+        gestor.quitarUsuario("ana", impostor); // no le quita el nombre a la verdadera ana
+        assertEquals(ana, gestor.buscarUsuario("ana"));
+
+        gestor.quitarUsuario("ana", ana);
+        assertNull(gestor.buscarUsuario("ana"));
+        assertTrue(gestor.registrarUsuario("ana", impostor)); // ahora ya esta libre
+    }
+
+    @Test
     void diezHilosUniendoALaVezNoPierdenANadie() throws Exception {
         int hilos = 10;
         int porHilo = 100;

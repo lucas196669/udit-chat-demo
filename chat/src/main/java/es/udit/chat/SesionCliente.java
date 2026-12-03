@@ -39,6 +39,7 @@ public class SesionCliente {
             switch (peticion.tipo()) {
                 case UNIRSE -> unirse(peticion);
                 case ENVIAR -> enviar(peticion);
+                case PRIVADO -> enviarPrivado(peticion);
             }
         } catch (ErrorProtocolo e) {
             canal.enviar(Protocolo.error(e.codigo(), e.getMessage()));
@@ -48,6 +49,10 @@ public class SesionCliente {
     private void unirse(Peticion p) throws ErrorProtocolo {
         if (usuario != null && !usuario.equals(p.usuario())) {
             throw new ErrorProtocolo("USUARIO_YA_DEFINIDO", "Esta conexion ya es de " + usuario);
+        }
+        // El nombre tiene que ser unico: si no, un privado no sabria a quien ir
+        if (usuario == null && !gestor.registrarUsuario(p.usuario(), canal)) {
+            throw new ErrorProtocolo("NOMBRE_EN_USO", "Ya hay alguien conectado como " + p.usuario());
         }
         // Solo se esta en una conversacion a la vez: si cambia, sale de la anterior
         if (conversacion != null && !conversacion.equals(p.conversacion())) {
@@ -69,10 +74,33 @@ public class SesionCliente {
         gestor.difundir(m.conversacion(), Protocolo.mensaje(m)); // ...y se reparte a los conectados
     }
 
-    /** Se llama cuando el cliente se va: lo saca de su conversacion. */
+    /**
+     * Reto: mensaje privado. Solo lo reciben el destinatario y quien lo envia
+     * (para que lo vea en su pantalla). No pasa por ninguna conversacion ni se
+     * guarda en el historial, que es publico para todos los que entran.
+     */
+    private void enviarPrivado(Peticion p) throws ErrorProtocolo {
+        if (usuario == null) {
+            throw new ErrorProtocolo("NO_PARTICIPANTE", "Envia UNIRSE antes de escribir");
+        }
+        CanalCliente destino = gestor.buscarUsuario(p.para());
+        if (destino == null) {
+            throw new ErrorProtocolo("USUARIO_NO_CONECTADO", p.para() + " no esta conectado");
+        }
+        String json = Protocolo.privado(usuario, p.para(), p.texto(), System.currentTimeMillis());
+        destino.enviar(json);
+        if (destino != canal) { // si te escribes a ti mismo, que no te llegue dos veces
+            canal.enviar(json);
+        }
+    }
+
+    /** Se llama cuando el cliente se va: lo saca de su conversacion y libera su nombre. */
     public void desconectar() {
         if (conversacion != null) {
             gestor.salir(conversacion, canal);
+        }
+        if (usuario != null) {
+            gestor.quitarUsuario(usuario, canal);
         }
     }
 

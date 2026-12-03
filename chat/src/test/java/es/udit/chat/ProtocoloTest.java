@@ -32,6 +32,16 @@ class ProtocoloTest {
     }
 
     @Test
+    void leePrivadoValidoYExigeDestinatario() throws Exception {
+        Protocolo.Peticion p = Protocolo.leer("{\"tipo\":\"PRIVADO\",\"para\":\"luis\",\"texto\":\"secreto\"}");
+        assertEquals(Protocolo.Tipo.PRIVADO, p.tipo());
+        assertEquals("luis", p.para());
+        assertEquals("secreto", p.texto());
+
+        assertEquals("CAMPO_OBLIGATORIO", codigoDeError("{\"tipo\":\"PRIVADO\",\"texto\":\"secreto\"}"));
+    }
+
+    @Test
     void rechazaTextoQueNoEsJson() {
         assertEquals("JSON_INVALIDO", codigoDeError("hola que tal"));
         assertEquals("JSON_INVALIDO", codigoDeError("[1,2,3]"));
