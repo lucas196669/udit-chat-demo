@@ -1,0 +1,5 @@
+# Reglas basicas del analizador (sin paquetes extra)
+linter:
+  rules:
+    - prefer_const_constructors
+    - avoid_print

@@ -1,0 +1,19 @@
+name: uditchat
+description: App Flutter del UDIT Chat (PSP, 2.º DAM). Habla con el ServidorWebSocket.
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+# Sin paquetes externos: el WebSocket viene en dart:io
+dependencies:
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
