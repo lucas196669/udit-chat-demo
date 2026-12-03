@@ -6,6 +6,11 @@
 # Compilados de Maven
 target/
 
+# Flutter (app/)
+.dart_tool/
+build/
+*.apk
+
 # IDEs y sistema
 .idea/
 .vscode/
