@@ -33,6 +33,7 @@ public final class Protocolo {
 
     /** Error de protocolo: el servidor lo convierte en {"tipo":"ERROR",...}. */
     public static final class ErrorProtocolo extends Exception {
+        private static final long serialVersionUID = 1L;
         private final String codigo;
 
         public ErrorProtocolo(String codigo, String detalle) {
