@@ -1,0 +1,14 @@
+# Secretos: la clave de MongoDB vive solo aqui
+.env
+*.env
+!.env.example
+
+# Compilados de Maven
+target/
+
+# IDEs y sistema
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
