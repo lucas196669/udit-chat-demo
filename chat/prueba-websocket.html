@@ -37,7 +37,11 @@
 <script>
   let ws = null;
   const $ = (id) => document.getElementById(id);
-  if (location.hostname) $('servidor').value = 'ws://' + location.hostname + ':8080';
+  // En tu PC o tu red (localhost / IP) usa el servidor local; publicada en internet usa Render
+  const RENDER = 'wss://udit-chat-lucas.onrender.com';
+  const host = location.hostname;
+  const local = host === 'localhost' || host === '127.0.0.1' || /^\d+\.\d+\.\d+\.\d+$/.test(host);
+  $('servidor').value = local ? 'ws://' + host + ':8080' : RENDER;
 
   function anadir(html, clase) {
     const p = document.createElement('div');
