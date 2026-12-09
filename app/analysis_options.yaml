@@ -1,4 +1,8 @@
 # Reglas basicas del analizador (sin paquetes extra)
+analyzer:
+  exclude:
+    - build/**
+    - android/**
 linter:
   rules:
     - prefer_const_constructors

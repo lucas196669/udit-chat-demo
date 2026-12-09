@@ -15,7 +15,7 @@ import 'package:flutter/material.dart';
 
 /// Cambia esto por la IP de tu PC (ipconfig) o por tu URL de Render (wss://...).
 /// Tambien se puede cambiar desde la pantalla de conexion.
-const String servidorPorDefecto = 'ws://192.168.1.100:8080';
+const String servidorPorDefecto = 'ws://10.8.41.222:8080';
 
 void main() => runApp(const UditChatApp());
 
